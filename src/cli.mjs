@@ -1,0 +1,8 @@
+import {open} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+export async function run(args,{base=process.env.MEVENT_API_URL||'http://127.0.0.1:8787',fetchImpl=fetch,out=console.log,err=console.error}={}){
+ try{const url=new URL(base);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)throw new Error('Invalid API URL');
+ let path,options={};if(args.length===1&&args[0]==='health')path='/health';else if(args.length===2&&args[0]==='reconcile'){path='/v1/reconcile';const file=await open(args[1],'r');try{const stat=await file.stat();if(!stat.isFile()||stat.size>256*1024)throw new Error('Input must be a bounded file');const buf=Buffer.alloc(256*1024+1);const {bytesRead}=await file.read(buf,0,buf.length,0);if(bytesRead>256*1024)throw new Error('Input too large');options={method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(JSON.parse(buf.subarray(0,bytesRead).toString('utf8')))};}finally{await file.close()}}else throw new Error('Usage: health | reconcile <file.json>');
+ const res=await fetchImpl(url.href.replace(/\/$/,'')+path,{...options,redirect:'error',signal:AbortSignal.timeout(5000)});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();if(path==='/v1/reconcile'&&typeof data.consistent!=='boolean')throw new Error('Invalid reconciliation response');out(JSON.stringify(data,null,2));return path==='/v1/reconcile'&&!data.consistent?2:0;
+ }catch(e){err(e.message);return 1}}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)process.exitCode=await run(process.argv.slice(2));

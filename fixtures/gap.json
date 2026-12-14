@@ -1,0 +1,18 @@
+{
+  "reference": [
+    {
+      "id": "a",
+      "payload": "1"
+    },
+    {
+      "id": "b",
+      "payload": "2"
+    }
+  ],
+  "observed": [
+    {
+      "id": "a",
+      "payload": "1"
+    }
+  ]
+}

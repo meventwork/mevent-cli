@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {run} from '../src/cli.mjs';const silent={out:()=>{},err:()=>{}};
+test('health succeeds',async()=>assert.equal(await run(['health'],{...silent,fetchImpl:async()=>Response.json({status:'ok'})}),0));
+test('gap exit code',async()=>assert.equal(await run(['reconcile','fixtures/gap.json'],{...silent,fetchImpl:async()=>Response.json({consistent:false})}),2));
+test('bad commands and HTTP error',async()=>{assert.equal(await run(['deploy'],silent),1);assert.equal(await run(['health'],{...silent,fetchImpl:async()=>Response.json({}, {status:500})}),1)});
